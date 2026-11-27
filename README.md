@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="150" alt="Phone Connector mascot holding a smartphone">
+  <img src="assets/logo.png" width="150" alt="A boxy coral mascot, fan art in the style of Claude's mascot, holding a smartphone">
 </p>
 
 <h1 align="center">Phone Connector for Claude</h1>
@@ -217,4 +217,4 @@ Ideas and pull requests are welcome. Open an issue to start.
 
 [MIT](LICENSE) © Emir Borovac
 
-*Phone Connector for Claude is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. Android and Google Play are trademarks of Google LLC. LinkedIn, Instagram, Facebook, X and YouTube are trademarks of their respective owners and are mentioned only to describe compatibility.*
+*Phone Connector for Claude is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. The mascot is fan art inspired by Claude's mascot, drawn for this project; it is not an official Anthropic asset. Android and Google Play are trademarks of Google LLC. LinkedIn, Instagram, Facebook, X and YouTube are trademarks of their respective owners and are mentioned only to describe compatibility.*
