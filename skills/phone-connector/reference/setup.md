@@ -85,7 +85,7 @@ The computer can't see this step; ask "Done" / "I can't find it".
 3. **Pair (once per computer).** Tap **Pair device with pairing code**. The phone shows a 6-digit code and an IP address with a port. Ask the user to type both (template "Pairing code"), e.g. `192.168.1.20:37123 482913`, then run `P connect --pair 192.168.1.20:37123 482913`.
    - `RESULT PAIRED` ✅.
    - `FAIL`: codes expire after about a minute and the port changes each time; ask them to tap Pair again and read the new address and code.
-4. **Connect.** Run `P connect --auto <phone IP>`. It connects to a phone that announces itself, or looks for its port on that IP (about 25 seconds). If that fails, ask for the **IP address & Port** shown at the top of the Wireless debugging page (a different port from pairing) and run `P connect --wifi IP:PORT`. Then `wait-phone --wifi --next` confirms `connected` ✅.
+4. **Connect.** Run `P connect --auto <phone IP>`. It connects to a phone that announces itself, or looks for its port on that IP (about 25 seconds; up to 90 seconds when it has to try every port). `WIFI_DEBUGGING_OFF` means the phone answers but Wireless debugging isn't running: ask the user to switch it off and on again (the port changes) and retry. If that fails, ask for the **IP address & Port** shown at the top of the Wireless debugging page (a different port from pairing) and run `P connect --wifi IP:PORT`. Then `wait-phone --wifi --next` confirms `connected` ✅.
 
 ### 4. After connecting (both ways)
 

@@ -115,5 +115,7 @@ Before working in an app, run `phone.py map-path <package>` and read that file i
 | `TYPED_WRONG` | The field didn't get all the text. Clear it, wait a second, type again. |
 | `CANT_TYPE` / `HAS_NEWLINES` | See section 4. |
 | `LOST_CONNECTION` | Real phone: run `check-phone` and follow it (USB: replug; Wi-Fi: `connect --auto <phone IP>`). Emulator: offer `start`. |
+| `WIFI_DEBUGGING_OFF` | The phone is on the network but Wireless debugging isn't listening. Ask the user to turn Wireless debugging off and on, then read you the "IP address & Port" at the top of that page; `connect --wifi IP:PORT`. |
+| `PHONE_UNREACHABLE` | Nothing answers at that IP: wrong address, different Wi-Fi, or the phone is off. Ask for the IP shown on the Wireless debugging page. |
 | `check-phone` / `wait-phone` say `allow`, `debugging-off`, `driver`, `nothing` | Show that line's advice as one step, then `wait-phone --next` again. See `reference/setup.md` section B. |
 | Setup `FAIL` lines | Show the reason in plain words and offer: "Try again" / "Show details" / "Stop". |

@@ -296,7 +296,7 @@ def parse_screen(root, show_all=False):
                 break
         return " | ".join(parts)[:limit]
 
-    def visit(el):
+    def visit(el, ctx=""):
         x1, y1, x2, y2 = _bounds(el)
         if x2 <= x1 or y2 <= y1:
             return
@@ -306,9 +306,14 @@ def parse_screen(root, show_all=False):
         is_field = "EditText" in cls
         scroll_only = actionable and not is_field and not any(
             el.get(a) == "true" for a in ("clickable", "long-clickable", "checkable"))
+        label = ""
         if actionable or is_field:
             # A scrollable list is a container: name it, don't repeat everything inside it.
             label = own or ("(scrollable area)" if scroll_only else descendant_text(el))
+            if not label and ctx:
+                # An unnamed control (often a switch) inside a named row: say which row it belongs to,
+                # so nobody flips the wrong toggle.
+                label = f"{_kind(cls)} for: {ctx[:60]}"
             res_id = (el.get("resource-id") or "").split("/")[-1]
             if label or res_id or show_all:
                 e = Element()
@@ -341,8 +346,10 @@ def parse_screen(root, show_all=False):
             e.text, e.desc = (el.get("text") or "").strip(), (el.get("content-desc") or "").strip()
             e.x1, e.y1, e.x2, e.y2 = x1, y1, x2, y2
             elements.append(e)
+        row_name = label if (label and (actionable or is_field) and not scroll_only
+                             and not label.startswith(_kind(cls) + " for:")) else ctx
         for child in el.findall("node"):
-            visit(child)
+            visit(child, row_name)
 
     for top in root.findall("node"):
         visit(top)
@@ -958,23 +965,45 @@ def build_parser():
 
 
 def scan_port(ip):
+    """Open ports on the phone: the usual Wireless debugging range first, then all the others."""
     import asyncio
 
-    async def scan():
-        sem = asyncio.Semaphore(800)
+    async def scan(ports):
+        sem = asyncio.Semaphore(1000)
 
         async def probe(port):
             async with sem:
                 try:
-                    _, w = await asyncio.wait_for(asyncio.open_connection(ip, port), 0.35)
+                    _, w = await asyncio.wait_for(asyncio.open_connection(ip, port), 0.4)
                     w.close()
                     return port
                 except Exception:
                     return None
 
-        return [x for x in await asyncio.gather(*(probe(q) for q in [5555] + list(range(30000, 50000)))) if x]
+        return [x for x in await asyncio.gather(*(probe(q) for q in ports)) if x]
 
-    return asyncio.run(scan())
+    usual = [5555] + list(range(30000, 50000))
+    found = asyncio.run(scan(usual))
+    if not found:
+        rest = [p for p in range(1024, 65536) if p not in set(usual)]
+        found = asyncio.run(scan(rest))
+    return found
+
+
+def phone_reachable(ip):
+    """'awake' if the phone answers on the network (a closed port refuses), 'silent' if nothing answers."""
+    import socket
+    sock = socket.socket()
+    sock.settimeout(3)
+    try:
+        sock.connect((ip, 9))
+        return "awake"
+    except ConnectionRefusedError:
+        return "awake"
+    except OSError:
+        return "silent"
+    finally:
+        sock.close()
 
 
 def main(argv=None):
@@ -1038,7 +1067,16 @@ def main(argv=None):
                         target = f"{a.scan}:{port}"
                         break
                 if not target:
-                    raise PhoneError(f"NO_PHONE: no Wireless debugging port answered on {a.scan}.")
+                    if phone_reachable(a.scan) == "awake":
+                        raise PhoneError(
+                            f"WIFI_DEBUGGING_OFF: the phone at {a.scan} is on the network, but Wireless debugging "
+                            f"isn't listening. On the phone, open Developer options > Wireless debugging: check it "
+                            f"is on (turn it off and on again if needed) and read the 'IP address & Port' shown at "
+                            f"the top, then connect --wifi IP:PORT.")
+                    raise PhoneError(
+                        f"PHONE_UNREACHABLE: nothing answers at {a.scan}. Check the phone is on the same Wi-Fi as "
+                        f"this computer and that the IP is right (Wireless debugging page shows it), and that the "
+                        f"screen is on.")
             if not target:
                 raise PhoneError("Use --wifi IP:PORT, --pair IP:PORT CODE, or --scan IP.")
             out = adb_cmd(adb, "connect", target, timeout=15).strip()
