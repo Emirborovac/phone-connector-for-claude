@@ -143,6 +143,25 @@
   #how .arrow { flex: none; width: 54px; display: grid; place-items: center; color: var(--amber2); font-size: 30px; font-weight: 800; }
   #how .foot { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; color: var(--muted); font-size: 15px; }
   #how .foot b { color: var(--navy); }
+
+  /* ---------- real phone ---------- */
+  #realphone { width: 1200px; height: 720px; background: linear-gradient(135deg, #E8F7F5 0%, #FFF4DC 60%, #FDE7EF 100%); }
+  #realphone .term { left: 50px; top: 100px; width: 720px; height: 520px; }
+  #realphone .term .body { font-size: 15px; line-height: 1.6; padding: 20px 26px; }
+  #realphone .term .opt { font-size: 14.5px; }
+  .chosen { color: #4ADE80; }
+  .dlg { position: absolute; left: 18px; right: 18px; top: 190px; background: #fff; border-radius: 26px; padding: 22px 20px 16px; box-shadow: 0 20px 40px -10px rgba(0,0,0,.35); }
+  .dlg h5 { margin: 0 0 10px; font-size: 18px; font-weight: 600; color: #111827; }
+  .dlg p { margin: 0 0 12px; font-size: 12.5px; color: #4B5563; line-height: 1.45; word-break: break-all; }
+  .dlg .cb { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #111827; margin: 6px 0 16px; }
+  .dlg .cb i { width: 18px; height: 18px; border-radius: 4px; background: #2563EB; display: grid; place-items: center; color: #fff; font-size: 12px; font-style: normal; }
+  .dlg .btns { display: flex; justify-content: flex-end; gap: 22px; font-size: 14px; font-weight: 600; color: #2563EB; }
+  .dim-scr { position: absolute; inset: 0; background: rgba(15,23,42,.45); }
+
+  /* ---------- app tiles for the README table ---------- */
+  #apptiles { display: flex; gap: 20px; padding: 10px; background: transparent; border-radius: 0; }
+  .tile { width: 48px; height: 48px; border-radius: 12px; background: #fff; border: 1px solid #E2E8F0; display: grid; place-items: center; }
+  .tile img, .tile svg { width: 28px; height: 28px; }
 </style>
 </head>
 <body>
@@ -317,6 +336,50 @@
   </div>
 </div>
 
+
+<!-- =============================== REAL PHONE =============================== -->
+<div class="scene" id="realphone">
+  <div class="term">
+    <div class="bar"><i style="background:#F87171"></i><i style="background:#FBBF24"></i><i style="background:#4ADE80"></i><span style="margin-left:12px">Claude Code</span></div>
+    <div class="body mono">
+      <div class="prompt"><b>&gt;</b> connect my own phone instead</div>
+      <div class="askbox" style="margin-top:12px">
+        <span class="hdr">CONNECT</span>
+        <div style="margin:8px 0 6px; color:#F8FAFC">How should I connect to your phone?</div>
+        <div class="opt sel"><span class="k">1</span><b>USB cable (Recommended)</b> <span>Most reliable. Charges while connected.</span></div>
+        <div class="opt"><span class="k">2</span><b>Wi&#8209;Fi</b> <span>No cable. Same Wi&#8209;Fi as this computer.</span></div>
+        <div class="opt"><span class="k">3</span><b>Help me choose</b></div>
+      </div>
+      <div style="margin-top:10px"><span class="chosen">&#10004;</span> USB cable &middot; Samsung</div>
+      <div style="margin-top:10px"><span class="tool">&#9679;</span> Plug your phone into this computer with a cable.</div>
+      <div class="dim">&nbsp;&nbsp;&#9203; Watching for your phone&hellip;</div>
+      <div>&nbsp;&nbsp;<span class="ok">&#9989;</span> I can see your phone. It's asking <b style="color:#FDE68A">Allow USB debugging?</b></div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tick <i>Always allow</i> and tap <b>Allow</b>.</div>
+      <div class="dim">&nbsp;&nbsp;&#9203; Waiting for you to tap Allow&hellip;</div>
+      <div>&nbsp;&nbsp;<span class="ok">&#9989;</span> Connected: <b>Galaxy A56</b> &middot; Android 15 &middot; USB</div>
+    </div>
+  </div>
+
+  <div style="position:absolute; right:90px; top:50px;">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="scr home" style="position:relative">
+        <div class="status" style="color:#fff"><span>9:41</span><span>&#9650; &#9646;&#9646;&#9646; 92%</span></div>
+        <div class="clock">9:41</div>
+        <div class="date">Thursday, 27 November</div>
+        <div class="dim-scr"></div>
+        <div class="dlg">
+          <h5>Allow USB debugging?</h5>
+          <p>The computer's RSA key fingerprint is:<br>3B:9F:21:C4:7A:0E:55:D8:12:6C:AE:41:90:F3:2B:7D</p>
+          <div class="cb"><i>&#10003;</i> Always allow from this computer</div>
+          <div class="btns"><span>Cancel</span><span>Allow</span></div>
+        </div>
+        <div class="tapring" style="left:197px; top:368px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- =============================== HOW IT WORKS =============================== -->
 <div class="scene" id="how">
   <div class="flow">
@@ -326,9 +389,21 @@
     <div class="arrow">→</div>
     <div class="card"><div class="ic" style="background:#CCFBF1"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg></div><h3>Phone Connector</h3><p>Reads the screen, taps, types and scrolls, over Android's own debugging bridge (ADB).</p></div>
     <div class="arrow">→</div>
-    <div class="card"><div class="ic" style="background:#E0E7FF"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div><h3>Your phone</h3><p>A phone on your computer (Android Emulator) or your real Android phone over Wi‑Fi.</p></div>
+    <div class="card"><div class="ic" style="background:#E0E7FF"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div><h3>Your phone</h3><p>A phone on your computer (Android Emulator) or your real Android phone, by USB or Wi‑Fi.</p></div>
   </div>
   <div class="foot">Your accounts stay on <b>your</b> phone. You sign in yourself; Claude never types your passwords.</div>
+</div>
+
+
+<!-- =============================== APP TILES (README table) =============================== -->
+<div class="scene" id="apptiles">
+  <div class="tile" id="t-email"><svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
+  <div class="tile" id="t-linkedin"><svg viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg></div>
+  <div class="tile" id="t-instagram"><img src="brands/instagram.svg" alt=""></div>
+  <div class="tile" id="t-facebook"><img src="brands/facebook.svg" alt=""></div>
+  <div class="tile" id="t-x"><img src="brands/x.svg" alt=""></div>
+  <div class="tile" id="t-youtube"><img src="brands/youtube.svg" alt=""></div>
+  <div class="tile" id="t-android"><img src="brands/android.svg" alt=""></div>
 </div>
 
 </body>

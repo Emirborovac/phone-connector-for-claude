@@ -30,14 +30,69 @@ Every line the setup prints starts with a tag: `OK`, `MISSING`, `USER` (the user
 
 Other actions: `S stop` (shut the phone down), `S remove` (delete the phone and the icon: always ask first, it erases everything signed in on that phone).
 
-## B. The user's real Android phone (Wi-Fi)
+## B. The user's real Android phone (USB cable or Wi-Fi)
 
-Requires Android 11 or newer, with the phone and the computer on the same Wi-Fi.
+`P` below means `python "${CLAUDE_SKILL_DIR}/scripts/phone.py"` (`python3` on macOS/Linux).
 
-1. **Developer options** (once). Steps for the user: open Settings → About phone → tap "Build number" 7 times (on Samsung: Settings → About phone → Software information → Build number). Enter the phone PIN if asked. Then "Done" / "I can't find it".
-2. **Wireless debugging.** Settings → System (or Developer options) → Developer options → turn on "Wireless debugging" → tap the words "Wireless debugging" → "Pair device with pairing code". The phone shows an IP address with a port and a 6-digit code.
-3. **Ask for the pairing details** with AskUserQuestion: question "Type what the phone shows under 'Pair with device', like 192.168.1.20:37123 and the code 482913". Offer "I'll type it" (they use Other) / "I don't see it". Then `phone.py connect --pair IP:PAIRPORT CODE`.
-4. **Connect.** The main Wireless debugging screen shows "IP address & Port" (a different port from pairing). `phone.py connect --wifi IP:PORT`. If the user doesn't know the port: `phone.py connect --scan IP`.
-5. Next time, `phone.py` reconnects to the saved address on its own. If the port changed (it changes when Wireless debugging is turned off and on), use `connect --scan IP`.
+**The pattern: one step, then check.** Give the user one short step, then run a check so they get feedback while they do it:
+- `P wait-phone --usb --next --timeout 120` (or `--wifi`) watches the connection and **returns at the first change**. Read its last lines: `OK connected: ...` (done), `USER allow: ...`, `USER debugging-off: ...`, `USER driver: ...`, `USER nothing: ...`, and `RESULT CONNECTED <serial>` / `CHANGED <state>` / `TIMEOUT <state>`.
+- After each result, tell the user in one line what changed (✅ or the next thing to do), then run `wait-phone --next` again until `RESULT CONNECTED`.
+- On `TIMEOUT`, ask: **"Try again"** / **"It didn't work"** / **"Switch to Wi-Fi"** (or USB).
+- `P check-phone --usb` / `--wifi` gives the same diagnosis once, without waiting.
 
-USB instead of Wi-Fi: turn on "USB debugging" in Developer options, plug in a data cable, tap "Allow" on the phone. `phone.py devices` shows it.
+### 1. Choose how to connect
+
+Ask (template "How to connect" in `reference/asking.md`):
+- **USB cable (Recommended)**: the most reliable; the phone charges while connected. Needs a cable that carries data.
+- **Wi-Fi**: no cable. Android 11 or newer, and the phone on the same Wi-Fi as this computer.
+- **Help me choose**
+
+Then ask which phone they have (template "Which phone"), so the menu names below match: **Samsung** / **Google Pixel** / **Xiaomi, Redmi or POCO** / **Other**.
+
+### 2. Turn on Developer options (both ways, once)
+
+Tap the build number 7 times; the phone may ask for its PIN, then says "You are now a developer".
+
+| Phone | Where |
+|---|---|
+| Samsung | Settings → About phone → Software information → **Build number** |
+| Google Pixel | Settings → About phone → **Build number** (at the bottom) |
+| Xiaomi / Redmi / POCO | Settings → About phone → **OS version** (or MIUI version) |
+| OnePlus / OPPO / realme | Settings → About device → Version → **Build number** |
+| Other | Settings → search "Build number" |
+
+Developer options then appear at: Samsung: Settings → **Developer options** (at the bottom). Pixel and most others: Settings → System → **Developer options**. Xiaomi: Settings → Additional settings → **Developer options**.
+
+The computer can't see this step; ask "Done" / "I can't find it".
+
+### 3a. USB cable
+
+1. **USB debugging.** In Developer options, turn on **USB debugging** and confirm.
+   - Samsung (One UI 6 or newer): if **Auto Blocker** is on (Settings → Security and privacy → Auto Blocker), it blocks USB commands. Ask the user to turn it off while they use this.
+   - Xiaomi / Redmi / POCO: also turn on **USB debugging (Security settings)** in Developer options, otherwise taps and typing are refused. It may ask for a Mi account and a SIM card.
+2. **Plug in.** "Plug your phone into this computer with a cable." Then run `wait-phone --usb --next`:
+   - `nothing`: no phone seen. Suggest another cable or port (many cables only charge). If the phone asks what the USB is for, choose "File transfer".
+   - `debugging-off`: the computer sees the phone but USB debugging is off. Back to step 1, or unplug and plug in again.
+   - `driver`: Windows needs a driver for this phone. Show the link from the output (Samsung: https://developer.samsung.com/android-usb-driver; others: https://developer.android.com/studio/run/oem-usb), then "Done" / "I need help".
+   - `allow`: "Your phone is asking *Allow USB debugging?* Unlock it, tick *Always allow from this computer*, and tap **Allow**." Run `wait-phone --usb --next` again.
+   - `offline`: unplug and plug back in.
+   - `connected` ✅: run `P status`, show the phone model, continue with step 4.
+
+### 3b. Wi-Fi
+
+1. **Same network.** Run `check-phone --wifi`: it prints this computer's Wi-Fi name. Ask: "Is your phone on Wi-Fi *<name>* too?" **"Yes"** / **"No, I'll switch it"** / **"I'm not sure"** (then: Settings → Wi-Fi on the phone shows the name).
+2. **Wireless debugging.** In Developer options, turn on **Wireless debugging** (allow it for this network), then tap the words "Wireless debugging" to open its page.
+3. **Pair (once per computer).** Tap **Pair device with pairing code**. The phone shows a 6-digit code and an IP address with a port. Ask the user to type both (template "Pairing code"), e.g. `192.168.1.20:37123 482913`, then run `P connect --pair 192.168.1.20:37123 482913`.
+   - `RESULT PAIRED` ✅.
+   - `FAIL`: codes expire after about a minute and the port changes each time; ask them to tap Pair again and read the new address and code.
+4. **Connect.** Run `P connect --auto <phone IP>`. It connects to a phone that announces itself, or looks for its port on that IP (about 25 seconds). If that fails, ask for the **IP address & Port** shown at the top of the Wireless debugging page (a different port from pairing) and run `P connect --wifi IP:PORT`. Then `wait-phone --wifi --next` confirms `connected` ✅.
+
+### 4. After connecting (both ways)
+
+- Run `P status` and show: phone model, Android version, connected by USB or Wi-Fi.
+- The phone must stay **unlocked** while Claude works (you never enter the PIN). Offer with options:
+  - **"Keep the screen on while charging"** → `P keep-awake on` (undo: `keep-awake off`).
+  - **"Screen off after 10 minutes"** → `P screen-timeout 10`.
+  - **"Leave my settings as they are"**.
+  These change the phone's settings, so only run them after the user picks one.
+- Next time: USB just works once "Always allow" was ticked. Wi-Fi: `phone.py` reconnects to the saved address by itself; if Wireless debugging was turned off and on (new port), run `P connect --auto <phone IP>`. Pairing is only needed again on a new computer.

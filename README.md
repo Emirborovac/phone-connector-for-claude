@@ -23,19 +23,19 @@
 
 With one request ("set up my Claude phone"), Claude creates an Android phone that lives on your computer, complete with the Play Store and a desktop icon. You sign in to your apps once. From then on you can ask Claude to work in them for you: read and answer messages, go through your inbox, draft and publish posts, accept invitations, reply to comments. Claude checks with you before anything goes out in your name.
 
-Prefer your own phone? It connects to a real Android phone over Wi‑Fi too.
+Prefer your own phone? Connect your real Android phone with a USB cable or over Wi‑Fi. Claude walks you through it one step at a time and checks each step as you go.
 
 ## What it lets you do
 
 | | App | Ask Claude to... |
 |---|---|---|
-| 📬 | **Any email inbox** (Gmail, Outlook, or any mail app) | "Tell me what needs me today", draft replies, clear out newsletters |
-| 💼 | **LinkedIn** | Catch up on messages and invitations, draft replies and posts |
-| 📸 | **Instagram** | Answer DMs and comments, prepare a post with a photo from your gallery |
-| 👥 | **Facebook** | Reply to page messages and comments, share updates |
-| ✖️ | **X** | Go through mentions, draft posts and replies |
-| ▶️ | **YouTube** | Read and answer comments on your videos |
-| 📱 | **Any other Android app** | If it's on the phone, Claude can learn to use it |
+| <img src="assets/apps/email.png" width="30" alt=""> | **Any email inbox** (Gmail, Outlook, or any mail app) | "Tell me what needs me today", draft replies, clear out newsletters |
+| <img src="assets/apps/linkedin.png" width="30" alt=""> | **LinkedIn** | Catch up on messages and invitations, draft replies and posts |
+| <img src="assets/apps/instagram.png" width="30" alt="Instagram logo"> | **Instagram** | Answer DMs and comments, prepare a post with a photo from your gallery |
+| <img src="assets/apps/facebook.png" width="30" alt="Facebook logo"> | **Facebook** | Reply to page messages and comments, share updates |
+| <img src="assets/apps/x.png" width="30" alt="X logo"> | **X** | Go through mentions, draft posts and replies |
+| <img src="assets/apps/youtube.png" width="30" alt="YouTube logo"> | **YouTube** | Read and answer comments on your videos |
+| <img src="assets/apps/android.png" width="30" alt="Android logo"> | **Any other Android app** | If it's on the phone, Claude can learn to use it |
 
 Claude learns each app the first time and keeps short notes about its screens, so it gets faster every time you use it.
 
@@ -58,6 +58,10 @@ Claude learns each app the first time and keeps short notes about its screens, s
 **4. Posts and replies, with your OK.** Claude prepares the post in the app itself, then asks before publishing, on LinkedIn, Instagram, Facebook, X or YouTube.
 
 <p align="center"><img src="assets/screen-social.png" alt="Claude drafting a LinkedIn post on the phone and asking before publishing"></p>
+
+**5. Or use the phone in your pocket.** Pick USB cable or Wi‑Fi. Claude gives you one short step at a time and watches the connection while you do it: "I can see your phone, tap Allow", "Connected". No guessing whether it worked.
+
+<p align="center"><img src="assets/screen-realphone.png" alt="Claude asking USB or Wi-Fi, then checking each step while the phone shows Allow USB debugging"></p>
 
 ## How it works
 
@@ -95,6 +99,21 @@ Reply to my new LinkedIn messages (show me each reply first)
 Post this photo on Instagram with a short caption
 ```
 
+### Using your own phone instead
+
+Say "connect my own phone" (or pick "My real Android phone" during setup). Claude asks **USB cable** or **Wi‑Fi** and which phone you have, then guides you:
+
+| | USB cable | Wi‑Fi |
+|---|---|---|
+| On the phone | Developer options → **USB debugging** | Developer options → **Wireless debugging** → *Pair device with pairing code* |
+| You do | Plug in, tap **Allow** on the phone | Read Claude the 6-digit code |
+| Claude checks | Cable and driver problems, the *Allow* prompt, the connection | Same Wi‑Fi network, pairing, the connection |
+| Needs | A cable that carries data | Android 11+, same Wi‑Fi as the computer |
+
+Brand tips are built in, for example Samsung's *Auto Blocker* (it blocks USB debugging) and Xiaomi's extra *USB debugging (Security settings)* switch. Once connected, Claude can keep the screen on while charging, if you say so.
+
+Only the Android platform-tools (`adb`, about 10 MB) are needed for this. No emulator download.
+
 ### What gets installed
 
 Nothing needs Android Studio. Everything goes into your user folder, and nothing needs admin rights, except one Windows setting (below).
@@ -123,7 +142,7 @@ Already have Android Studio or the Android SDK? The setup finds and reuses it.
 | Computer | Windows 10/11 (64-bit), macOS, or Linux (64-bit) | 16 GB RAM, SSD |
 | Memory | 8 GB RAM | 16 GB |
 | Disk | 12 GB free | 20 GB |
-| Real phone (optional) | Android 11+, on the same Wi‑Fi | |
+| Real phone (optional) | USB: Android 8+ and a data cable. Wi‑Fi: Android 11+ on the same network | |
 
 Windows is tested end to end. The macOS and Linux setup is included and follows the same steps, but has had less real-world testing. Reports welcome!
 
@@ -184,6 +203,19 @@ found [11] "About emulated device | sdk_gphone64_x86_64" @540,2210 after 2 scrol
 
 Several steps over one connection: `python phone.py run "key home" "launch gmail" "wait Compose" "screen"`.
 
+Connecting a real phone:
+
+```console
+$ python phone.py check-phone --wifi
+OK      adb: C:\Users\you\AppData\Local\Android\Sdk\platform-tools\adb.exe
+INFO    network: this computer is on Wi-Fi 'Home', address 192.168.1.105. For Wi-Fi the phone must be on the same network.
+USER    nothing: no phone on Wi-Fi yet. On the phone: Settings > Developer options > Wireless debugging > on, then tap "Pair device with pairing code".
+RESULT  NEEDS nothing
+$ python phone.py wait-phone --usb --next      # returns at the first change: allow, debugging-off, driver, connected...
+$ python phone.py connect --pair 192.168.1.20:37123 482913
+$ python phone.py connect --auto 192.168.1.20
+```
+
 All commands: `python phone.py --help`. It needs no extra Python packages. It keeps one open ADB connection and reads the screen only when needed, which makes it fast even over Wi‑Fi.
 
 <details>
@@ -217,4 +249,4 @@ Ideas and pull requests are welcome. Open an issue to start.
 
 [MIT](LICENSE) © Emir Borovac
 
-*Phone Connector for Claude is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. The mascot is fan art inspired by Claude's mascot, drawn for this project; it is not an official Anthropic asset. Android and Google Play are trademarks of Google LLC. LinkedIn, Instagram, Facebook, X and YouTube are trademarks of their respective owners and are mentioned only to describe compatibility.*
+*Phone Connector for Claude is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. The mascot is fan art inspired by Claude's mascot, drawn for this project; it is not an official Anthropic asset. Android and Google Play are trademarks of Google LLC. LinkedIn, Instagram, Facebook, X and YouTube are trademarks of their respective owners. Their names and logos (logos from [Simple Icons](https://simpleicons.org)) appear only to show which apps this works with; no endorsement is implied.*

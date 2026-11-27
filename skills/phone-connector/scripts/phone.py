@@ -11,6 +11,15 @@ Python 3.8+, no extra packages. Needs `adb` (the setup script installs it).
   connect --wifi IP:PORT       connect to a real phone over Wi-Fi
   connect --pair IP:PORT CODE  pair with a real phone (Wireless debugging)
   connect --scan IP            find a phone's Wireless debugging port
+  connect --auto [IP]          connect to a paired phone found on Wi-Fi (or on IP)
+
+  check-phone [--usb|--wifi]   what's missing to reach a real phone, in plain words
+  wait-phone [--usb|--wifi] [--next] [--timeout 120]
+                               watch while the user follows the steps; reports each
+                               change ("plugged in", "tap Allow", "connected");
+                               --next returns at the first change
+  keep-awake on|off            keep a real phone's screen on while it's charging
+  screen-timeout MINUTES       how long a real phone waits before turning the screen off
 
   screen [--all]               numbered list of what's on screen (read this first)
   find TEXT                    only the elements whose text contains TEXT
@@ -499,6 +508,207 @@ def resolve_app(phone, name):
     raise PhoneError(f"Several apps match '{name}': {', '.join(matches[:8])}. Use the package name.")
 
 
+
+# --------------------------------------------------------------------------- real phones
+
+ANDROID_USB_VENDORS = {
+    "04E8": "Samsung", "18D1": "Google", "2717": "Xiaomi", "22B8": "Motorola", "12D1": "Huawei",
+    "2A70": "OnePlus", "0BB4": "HTC", "1004": "LG", "0FCE": "Sony", "17EF": "Lenovo", "19D2": "ZTE",
+    "1949": "Amazon", "22D9": "OPPO", "2D95": "vivo", "0B05": "ASUS", "0E8D": "MediaTek", "05C6": "Qualcomm",
+}
+USB_DRIVER_HELP = {
+    "Samsung": "https://developer.samsung.com/android-usb-driver",
+    "Google": "https://developer.android.com/studio/run/win-usb",
+}
+
+
+def say(tag, msg):
+    print(f"{tag:<8}{msg}")
+
+
+def usb_phones_seen():
+    """Phones the operating system sees on USB, debugging on or not: [(name, vendor, ok)]."""
+    found = []
+    try:
+        if os.name == "nt":
+            ps = ("Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match '^USB\\\\VID_(" +
+                  "|".join(ANDROID_USB_VENDORS) + ")' -or $_.FriendlyName -match 'Android|ADB' } | "
+                  "Select-Object FriendlyName,Status,InstanceId | ConvertTo-Json -Compress")
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True,
+                                 text=True, timeout=20).stdout.strip()
+            rows = json.loads(out) if out else []
+            rows = rows if isinstance(rows, list) else [rows]
+            for r in rows:
+                m = re.search(r"VID_([0-9A-F]{4})", r.get("InstanceId") or "", re.I)
+                vendor = ANDROID_USB_VENDORS.get(m.group(1).upper(), "") if m else ""
+                found.append((r.get("FriendlyName") or "phone", vendor, (r.get("Status") or "") == "OK"))
+        elif sys.platform == "darwin":
+            out = subprocess.run(["system_profiler", "SPUSBDataType"], capture_output=True, text=True,
+                                 timeout=20).stdout
+            for vid, vendor in ANDROID_USB_VENDORS.items():
+                if re.search(r"Vendor ID:\s*0x" + vid, out, re.I):
+                    found.append((vendor + " phone", vendor, True))
+        else:
+            out = subprocess.run(["lsusb"], capture_output=True, text=True, timeout=10).stdout
+            for line in out.splitlines():
+                m = re.search(r"ID ([0-9a-f]{4}):", line)
+                if m and m.group(1).upper() in ANDROID_USB_VENDORS:
+                    vendor = ANDROID_USB_VENDORS[m.group(1).upper()]
+                    found.append((line.split(m.group(0))[-1].strip()[:40], vendor, True))
+    except Exception:
+        pass
+    return found
+
+
+def computer_network():
+    """(Wi-Fi name or '', this computer's local IP or '')."""
+    ip = ""
+    try:
+        import socket
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(("10.255.255.255", 1))  # picks the outgoing interface; sends nothing
+        ip = sock.getsockname()[0]
+        sock.close()
+    except OSError:
+        pass
+    ssid = ""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["netsh", "wlan", "show", "interfaces"], capture_output=True, text=True,
+                                 timeout=10).stdout
+            m = re.search(r"^\s*SSID\s*:\s*(.+)$", out, re.M)
+            ssid = m.group(1).strip() if m else ""
+        elif sys.platform == "darwin":
+            out = subprocess.run(["networksetup", "-getairportnetwork", "en0"], capture_output=True, text=True,
+                                 timeout=10).stdout
+            ssid = out.split(":", 1)[1].strip() if "Current Wi-Fi Network" in out else ""
+        else:
+            out = subprocess.run(["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"], capture_output=True,
+                                 text=True, timeout=10).stdout
+            ssid = next((l.split(":", 1)[1] for l in out.splitlines() if l.startswith("yes:")), "")
+    except Exception:
+        pass
+    return ssid, ip
+
+
+def mdns_phones(adb):
+    """Phones announcing Wireless debugging on the network: {'connect': [ip:port], 'pairing': [ip:port]}."""
+    out = adb_cmd(adb, "mdns", "services", timeout=10)
+    result = {"connect": [], "pairing": []}
+    for line in out.splitlines():
+        m = re.search(r"_adb-tls-(connect|pairing)\._tcp\.?\s+(\d+\.\d+\.\d+\.\d+:\d+)", line)
+        if m:
+            result[m.group(1)].append(m.group(2))
+    return result
+
+
+def real_phone_state(adb, mode=None):
+    """One look at how far the user has got. Returns (state, detail)."""
+    devices = [d for d in list_devices(adb) if not d["serial"].startswith("emulator-")]
+    usb = [d for d in devices if ":" not in d["serial"] and "._adb-tls" not in d["serial"]]
+    wifi = [d for d in devices if d not in usb]
+    pool = usb if mode == "usb" else wifi if mode == "wifi" else usb + wifi
+    for wanted in ("device", "unauthorized", "offline"):
+        for d in pool:
+            if d["state"] == wanted:
+                return {"device": "connected", "unauthorized": "allow", "offline": "offline"}[wanted], d
+    if mode != "wifi":
+        seen = usb_phones_seen()
+        if any(not ok for _, _, ok in seen):
+            return "driver", seen
+        if seen:
+            return "debugging-off", seen
+    if mode != "usb":
+        found = mdns_phones(adb)
+        if found["connect"]:
+            return "wifi-found", found["connect"]
+        if found["pairing"]:
+            return "wifi-pairing", found["pairing"]
+    return "nothing", None
+
+
+def describe_state(state, detail, mode):
+    if state == "connected":
+        return "OK", f"connected: {detail['model'] or 'phone'} ({detail['serial']})"
+    if state == "allow":
+        return "USER", ("allow: the phone is asking \"Allow USB debugging?\". Unlock it, tick \"Always allow "
+                        "from this computer\", then tap Allow.")
+    if state == "offline":
+        return "USER", ("offline: the connection is stuck. Unplug and plug the cable back in "
+                        "(or turn debugging off and on).")
+    if state == "driver":
+        name, vendor, _ = detail[0]
+        link = USB_DRIVER_HELP.get(vendor, "https://developer.android.com/studio/run/oem-usb")
+        return "USER", f"driver: the computer sees '{name}' but its USB driver has a problem. Install the driver: {link}"
+    if state == "debugging-off":
+        return "USER", (f"debugging-off: the computer sees '{detail[0][0]}', but USB debugging is not on yet. "
+                        "On the phone: Settings > Developer options > USB debugging. If it is on, unplug and "
+                        "plug in again.")
+    if state == "wifi-found":
+        return "INFO", f"wifi-found: a paired phone is announcing itself at {detail[0]}; connecting ..."
+    if state == "wifi-pairing":
+        return "INFO", f"wifi-pairing: the phone's pairing screen is open ({detail[0]}). Read me the 6-digit code."
+    if mode == "wifi":
+        return "USER", ("nothing: no phone on Wi-Fi yet. On the phone: Settings > Developer options > Wireless "
+                        "debugging > on, then tap \"Pair device with pairing code\".")
+    return "USER", ("nothing: no phone on USB yet. Plug it in with a data cable (some cables only charge). If the "
+                    "phone asks what the USB connection is for, choose \"File transfer\".")
+
+
+def _look(adb, mode):
+    state, detail = real_phone_state(adb, mode)
+    if state == "wifi-found":
+        for addr in detail:
+            adb_cmd(adb, "connect", addr, timeout=15)
+        state, detail = real_phone_state(adb, mode)
+    return state, detail
+
+
+def cmd_check_phone(adb, mode):
+    say("OK", f"adb: {adb}")
+    if mode != "usb":
+        ssid, ip = computer_network()
+        net = f"'{ssid}'" if ssid else "(name unknown)"
+        say("INFO", f"network: this computer is on Wi-Fi {net}, address {ip or 'unknown'}. "
+                    f"For Wi-Fi the phone must be on the same network.")
+    state, detail = _look(adb, mode)
+    tag, msg = describe_state(state, detail, mode)
+    say(tag, msg)
+    if state == "connected":
+        write_text(DEVICE_FILE, detail["serial"])
+        say("RESULT", f"CONNECTED {detail['serial']}")
+        return 0
+    say("RESULT", f"NEEDS {state}")
+    return 1
+
+
+def cmd_wait_phone(adb, mode, timeout, next_change=False):
+    """Poll every 2 s and report each change, so the user gets feedback while they follow the steps.
+    With next_change, return at the first change, so Claude can tell the user the next step right away."""
+    end = time.time() + timeout
+    last = first = None
+    how = {"usb": "USB", "wifi": "Wi-Fi"}.get(mode, "USB or Wi-Fi")
+    say("INFO", f"watching for your phone ({how}), up to {int(timeout)} s ...")
+    while time.time() < end:
+        state, detail = _look(adb, mode)
+        if first is None:
+            first = state
+        if state != last:
+            tag, msg = describe_state(state, detail, mode)
+            say(tag, msg)
+            last = state
+        if state == "connected":
+            write_text(DEVICE_FILE, detail["serial"])
+            say("RESULT", f"CONNECTED {detail['serial']}")
+            return 0
+        if next_change and state != first:
+            say("RESULT", f"CHANGED {state}")
+            return 0
+        time.sleep(2)
+    say("RESULT", f"TIMEOUT {last}")
+    return 1
+
+
 # --------------------------------------------------------------------------- element lookup
 
 def load_cache(phone):
@@ -662,6 +872,13 @@ def run_command(phone, argv):
         phone.shell("wm dismiss-keyguard")
         time.sleep(0.5)
         print("locked: the user must unlock it (PIN/password)" if phone.locked() else "awake and unlocked")
+    elif cmd == "keep-awake":
+        value = "7" if a.state == "on" else "0"  # 7 = stay on while charging by USB, wall or wireless
+        phone.shell(f"settings put global stay_on_while_plugged_in {value}")
+        print("screen stays on while charging" if a.state == "on" else "screen sleeps normally again")
+    elif cmd == "screen-timeout":
+        phone.shell(f"settings put system screen_off_timeout {int(a.minutes * 60000)}")
+        print(f"screen turns off after {a.minutes:g} minute(s) without touches")
     elif cmd == "map-path":
         os.makedirs(APPS_DIR, exist_ok=True)
         print(os.path.join(APPS_DIR, f"{a.package}.md"))
@@ -684,6 +901,19 @@ def build_parser():
     s.add_argument("--wifi", metavar="IP:PORT")
     s.add_argument("--pair", nargs=2, metavar=("IP:PORT", "CODE"))
     s.add_argument("--scan", metavar="IP")
+    s.add_argument("--auto", nargs="?", const="", metavar="IP")
+    for name in ("check-phone", "wait-phone"):
+        s = sub.add_parser(name)
+        g = s.add_mutually_exclusive_group()
+        g.add_argument("--usb", action="store_true")
+        g.add_argument("--wifi", action="store_true")
+        if name == "wait-phone":
+            s.add_argument("--timeout", type=float, default=120)
+            s.add_argument("--next", action="store_true", help="return at the first change")
+    s = sub.add_parser("keep-awake")
+    s.add_argument("state", choices=["on", "off"])
+    s = sub.add_parser("screen-timeout")
+    s.add_argument("minutes", type=float)
     s = sub.add_parser("screen")
     s.add_argument("--all", action="store_true", help="include unlabelled elements")
     s = sub.add_parser("find")
@@ -765,11 +995,41 @@ def main(argv=None):
             write_text(DEVICE_FILE, a.serial)
             print(f"Will use {a.serial} from now on.")
             return 0
+        if a.command in ("check-phone", "wait-phone"):
+            adb = find_adb()
+            mode = "usb" if a.usb else "wifi" if a.wifi else None
+            if a.command == "check-phone":
+                return cmd_check_phone(adb, mode)
+            return cmd_wait_phone(adb, mode, a.timeout, a.next)
         if a.command == "connect":
             adb = find_adb()
             if a.pair:
-                print(adb_cmd(adb, "pair", a.pair[0], a.pair[1], timeout=30).strip())
-                return 0
+                out = adb_cmd(adb, "pair", a.pair[0], a.pair[1], timeout=30).strip()
+                if "Successfully paired" in out:
+                    say("OK", f"paired with the phone at {a.pair[0]}")
+                    say("RESULT", "PAIRED")
+                    return 0
+                say("FAIL", f"pairing didn't work: {out or 'no answer'}. Codes expire after about a minute and "
+                            f"the pairing port changes each time: tap 'Pair device with pairing code' again and "
+                            f"use the new address and code.")
+                say("RESULT", "FAILED")
+                return 1
+            if a.auto is not None:
+                found = mdns_phones(adb)["connect"]
+                if a.auto:
+                    found = [x for x in found if x.startswith(a.auto + ":")] or found
+                for addr in found:
+                    if "connected to" in adb_cmd(adb, "connect", addr, timeout=15):
+                        write_text(DEVICE_FILE, addr)
+                        say("OK", f"connected to {addr}")
+                        say("RESULT", f"CONNECTED {addr}")
+                        return 0
+                if not a.auto:
+                    say("USER", "no paired phone announced itself on the network. Give me the phone's IP "
+                                "(from the Wireless debugging screen) and I'll look for its port.")
+                    say("RESULT", "NEEDS ip")
+                    return 1
+                a.scan = a.auto
             target = a.wifi
             if a.scan:
                 ports = scan_port(a.scan)

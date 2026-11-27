@@ -18,10 +18,63 @@ Save the answer to `~/.phone-connector/prefs.md` as `style: simple` or `style: t
 - **Header:** Phone
 - Options:
   - **On this computer (Recommended)**: A phone that runs in a window on your computer. Nothing to plug in. About 3 GB download.
-  - **My real Android phone**: I connect to your own phone over Wi-Fi. Takes 5 minutes of setup on the phone.
+  - **My real Android phone**: I connect to your own phone with a USB cable or over Wi-Fi. About 5 minutes of setup on the phone.
   - **Explain the difference**: A short comparison before you choose.
 
 (Explanation if asked: the phone on the computer is separate from your personal phone, always available, and easy to reset. Your real phone already has your apps and accounts, but must stay on and on the same Wi-Fi.)
+
+## Real phone: how to connect
+
+- **Question:** How should I connect to your phone?
+- **Header:** Connect
+- Options:
+  - **USB cable (Recommended)**: The most reliable. Your phone charges while connected. Needs a cable that carries data, not only power.
+  - **Wi-Fi**: No cable. Your phone needs Android 11 or newer and the same Wi-Fi as this computer.
+  - **Help me choose**: USB if you have a cable nearby and the phone can sit next to the computer; Wi-Fi if it should stay in your pocket around the house.
+
+## Real phone: which phone
+
+- **Question:** Which phone do you have? (So I can name the right menus.)
+- **Header:** Phone
+- Options:
+  - **Samsung**: Galaxy phones.
+  - **Google Pixel**
+  - **Xiaomi, Redmi or POCO**
+  - **Other**: Tell me the brand, or I'll use the general steps.
+
+## Real phone: same Wi-Fi
+
+- **Question:** This computer is on Wi-Fi "<name>". Is your phone on the same Wi-Fi?
+- **Header:** Wi-Fi
+- Options:
+  - **Yes**: Continue.
+  - **No, I'll switch it**: Pick "<name>" in the phone's Wi-Fi settings, then pick Done.
+  - **I'm not sure**: On the phone, open Settings → Wi-Fi; the connected network is at the top.
+
+## Real phone: pairing code
+
+- **Question:** On the phone, tap "Pair device with pairing code". Type the IP address with port and the 6-digit code it shows, like: 192.168.1.20:37123 482913
+- **Header:** Pairing
+- Options:
+  - **I'll type it**: Use the box below (Other) to type the address and code.
+  - **I don't see that option**: I'll help you find Wireless debugging.
+  - **Use USB instead**: Switch to the cable.
+
+## Real phone: keep it awake
+
+- **Question:** The phone must stay unlocked while I work. Should I change its screen settings?
+- **Header:** Screen
+- Options:
+  - **Keep it on while charging (Recommended)**: The screen stays on whenever it's plugged in. Undo any time.
+  - **Turn off after 10 minutes**: Longer screen timeout, also on battery.
+  - **Leave my settings**: Nothing changes; unlock it if it locks.
+
+## Real phone: progress while connecting
+
+After each `wait-phone --next` result, say one line, not a paragraph:
+- "✅ I can see your phone. It's asking *Allow USB debugging?*: tick *Always allow* and tap **Allow**."
+- "⏳ Your computer sees the phone, but USB debugging is still off. Turn it on in Developer options."
+- "✅ Connected: Galaxy A56, Android 15, over USB."
 
 ## Permission to install
 

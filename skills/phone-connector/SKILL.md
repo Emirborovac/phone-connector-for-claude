@@ -34,7 +34,7 @@ Ready-made question templates: `reference/asking.md`.
 
 Run `phone.py status`.
 - **It shows a phone**: go to section 4.
-- **`ERROR NO_PHONE`**: run the setup `check` action and follow section 3. If the check says `RESULT READY`, the phone just isn't running: offer to start it (`start` action).
+- **`ERROR NO_PHONE`**: run the setup `check` action and follow section 3. If the check says `RESULT READY`, the phone just isn't running: offer to start it (`start` action). If the user uses a real phone, run `phone.py check-phone` and follow what it reports.
 - **`ERROR CHOOSE_PHONE`**: ask which phone to use (options = the listed phones), then `phone.py use SERIAL`.
 - **`ERROR NEEDS_USER`**: show the message as a step, then ask "Done" / "It didn't work".
 
@@ -50,7 +50,12 @@ Full step-by-step flow with every question: `reference/setup.md`. In short:
    - Ask phone size and memory (two questions in one call), then `create -Device <id> -RamMB <mb>`.
    - Ask "Put a Claude Phone icon on your desktop?", then `shortcut`.
    - `start` → when it says `RESULT RUNNING emulator-5554`, the phone is ready.
-3. Real phone: guide the user through Developer options and Wireless debugging (`reference/setup.md`), then `phone.py connect --pair IP:PORT CODE` and `phone.py connect --wifi IP:PORT`. If the port is unknown, `phone.py connect --scan IP`.
+3. Real phone (full flow in `reference/setup.md`, section B):
+   - Ask **USB cable (Recommended)** / **Wi-Fi** / **Help me choose**, then which phone (Samsung / Pixel / Xiaomi / Other) so you name the right menus.
+   - Developer options first (tap the build number 7 times), then **USB debugging** or **Wireless debugging**.
+   - **One step, then check:** after each step run `phone.py wait-phone --usb --next` (or `--wifi`). It watches the connection and returns at the first change: `nothing`, `debugging-off`, `driver`, `allow` (the phone asks "Allow USB debugging?"), `offline`, or `connected`. Tell the user what changed in one line and the next thing to do, then check again until `RESULT CONNECTED`.
+   - Wi-Fi: `phone.py check-phone --wifi` shows this computer's Wi-Fi name to compare; then `connect --pair IP:PORT CODE` (the user types what the phone shows) and `connect --auto <phone IP>`.
+   - Once connected: offer `keep-awake on` or `screen-timeout 10`, only after the user picks it (it changes their phone's settings).
 4. Then offer to sign in to Google (needed for the Play Store) and to the apps they want (section 5).
 
 ## 4. Operating apps
@@ -109,5 +114,6 @@ Before working in an app, run `phone.py map-path <package>` and read that file i
 | `SCREEN_UNREADABLE` | Wait 2 seconds and retry. If it keeps failing, use `screenshot`. Protected apps (banking) block this. |
 | `TYPED_WRONG` | The field didn't get all the text. Clear it, wait a second, type again. |
 | `CANT_TYPE` / `HAS_NEWLINES` | See section 4. |
-| `LOST_CONNECTION` | Real phone: check Wi-Fi and Wireless debugging, then `connect --scan IP`. Emulator: offer `start`. |
+| `LOST_CONNECTION` | Real phone: run `check-phone` and follow it (USB: replug; Wi-Fi: `connect --auto <phone IP>`). Emulator: offer `start`. |
+| `check-phone` / `wait-phone` say `allow`, `debugging-off`, `driver`, `nothing` | Show that line's advice as one step, then `wait-phone --next` again. See `reference/setup.md` section B. |
 | Setup `FAIL` lines | Show the reason in plain words and offer: "Try again" / "Show details" / "Stop". |

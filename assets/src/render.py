@@ -14,7 +14,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ASSETS = HERE.parent
 SKILL_ASSETS = ASSETS.parent / "skills" / "phone-connector" / "assets"
 SCENES = {"banner": "banner.png", "setup": "screen-setup.png", "desktop": "screen-desktop.png",
-          "inbox": "screen-inbox.png", "social": "screen-social.png", "how": "how-it-works.png"}
+          "inbox": "screen-inbox.png", "social": "screen-social.png", "realphone": "screen-realphone.png",
+          "how": "how-it-works.png"}
 
 
 def launch(pw):
@@ -35,6 +36,11 @@ def main():
         for scene, name in SCENES.items():
             page.locator(f"#{scene}").screenshot(path=str(ASSETS / name), omit_background=True)
             print("wrote", name)
+        apps = ASSETS / "apps"
+        apps.mkdir(exist_ok=True)
+        for tile in ("email", "linkedin", "instagram", "facebook", "x", "youtube", "android"):
+            page.locator(f"#t-{tile}").screenshot(path=str(apps / f"{tile}.png"), omit_background=True)
+        print("wrote apps/*.png")
         logo = browser.new_page(viewport={"width": 512, "height": 512}, device_scale_factor=1)
         logo.goto((ASSETS / "logo.svg").as_uri())
         logo.wait_for_timeout(300)
