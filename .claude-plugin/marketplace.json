@@ -1,0 +1,18 @@
+{
+  "name": "phone-connector",
+  "owner": {
+    "name": "Emir Borovac",
+    "url": "https://github.com/Emirborovac"
+  },
+  "description": "Phone Connector for Claude: give your Claude a phone.",
+  "plugins": [
+    {
+      "name": "phone-connector",
+      "source": "./",
+      "description": "Android phone setup plus a skill that lets Claude operate any app, with your approval for anything that goes out.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "tags": ["android", "phone", "automation", "social-media", "email"]
+    }
+  ]
+}

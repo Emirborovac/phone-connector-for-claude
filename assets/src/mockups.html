@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone Connector mockups</title>
+<style>
+  :root {
+    --navy: #0F172A; --navy2: #1E293B; --slate: #334155; --muted: #64748B; --line: #E2E8F0;
+    --amber: #FBBF24; --amber2: #F59E0B; --teal: #14B8A6; --teal2: #2DD4BF; --sky: #0EA5E9;
+    --rose: #FB7185; --green: #22C55E; --paper: #FFFFFF; --cream: #FFF8EB;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; background: #ddd; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--navy); }
+  .scene { position: relative; overflow: hidden; margin-bottom: 40px; border-radius: 28px; }
+  .mono { font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace; }
+
+  /* ---------- shared pieces ---------- */
+  .phone { position: relative; width: 300px; height: 620px; border-radius: 44px; background: #0B1220; padding: 12px;
+           box-shadow: 0 30px 60px -20px rgba(15,23,42,.55), inset 0 0 0 2px #273449; }
+  .phone .scr { position: relative; width: 100%; height: 100%; border-radius: 34px; overflow: hidden; background: #fff; }
+  .phone .notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #0B1220; z-index: 5; }
+  .status { display: flex; justify-content: space-between; padding: 10px 22px 4px; font-size: 12px; font-weight: 600; }
+  .bubble-user { align-self: flex-end; background: var(--navy2); color: #fff; padding: 12px 16px; border-radius: 18px 18px 4px 18px; max-width: 80%; font-size: 15px; }
+  .claude-line { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.5; }
+  .claude-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; background: url(../logo.svg) center/130% no-repeat, #FFF3D1; border: 2px solid #F3D58A; }
+  .ask { border: 1.5px solid #CBD5E1; border-radius: 16px; padding: 14px 16px; background: #fff; }
+  .ask .hdr { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 2px 8px; }
+  .ask .q { font-weight: 650; margin: 8px 0 10px; font-size: 15px; }
+  .opt { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px; border-radius: 10px; font-size: 14px; }
+  .opt b { font-weight: 650; }
+  .opt span { color: var(--muted); font-size: 13px; }
+  .opt.sel { background: #FFF7E0; outline: 1.5px solid var(--amber); }
+  .opt .k { flex: none; width: 22px; height: 22px; border-radius: 6px; background: #F1F5F9; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--slate); }
+  .opt.sel .k { background: var(--amber); color: var(--navy); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+  .label { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ---------- banner ---------- */
+  #banner { width: 1280px; height: 640px; background: radial-gradient(1200px 600px at 85% -10%, #1E3A5F 0%, transparent 60%),
+            radial-gradient(800px 500px at 0% 110%, #3B2A0A 0%, transparent 60%), #0B1220; color: #fff; }
+  #banner .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.2px); background-size: 26px 26px; }
+  #banner .mascot { position: absolute; left: 70px; top: 90px; width: 440px; filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
+  #banner .copy { position: absolute; left: 545px; top: 118px; width: 705px; }
+  #banner h1 { margin: 0; font-size: 76px; line-height: 1.02; font-weight: 800; letter-spacing: -2px; }
+  #banner h1 em { font-style: normal; background: linear-gradient(90deg, #FFD66B, #F59E0B); -webkit-background-clip: text; color: transparent; }
+  #banner p { margin: 26px 0 30px; font-size: 22px; line-height: 1.5; color: #CBD5E1; }
+  #banner .chips { display: flex; flex-wrap: nowrap; gap: 8px; }
+  #banner .chip { font-size: 14.5px; padding: 7px 12px; gap: 7px; white-space: nowrap; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #E2E8F0; }
+  #banner .chip i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  #banner .name { position: absolute; left: 545px; top: 70px; color: var(--teal2); }
+
+  /* ---------- terminal (setup) ---------- */
+  #setup { width: 1200px; height: 720px; background: linear-gradient(135deg, #FFF4DC 0%, #E8F7F5 55%, #E0ECFF 100%); }
+  .term { position: absolute; left: 70px; top: 60px; width: 1060px; height: 600px; border-radius: 18px; background: #0E1525; color: #E2E8F0;
+          box-shadow: 0 40px 80px -30px rgba(15,23,42,.6); overflow: hidden; }
+  .term .bar { height: 42px; background: #172033; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 13px; color: #94A3B8; }
+  .term .bar i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .term .body { padding: 22px 30px; font-size: 16px; line-height: 1.65; }
+  .term .prompt { color: #F8FAFC; } .term .prompt b { color: var(--amber); }
+  .term .dim { color: #94A3B8; } .term .ok { color: #4ADE80; } .term .todo { color: #CBD5E1; }
+  .term .tool { color: var(--teal2); }
+  .term .askbox { margin-top: 14px; border: 1px solid #334155; border-radius: 12px; padding: 14px 18px; background: #111B2E; }
+  .term .askbox .hdr { color: #0E1525; background: var(--amber); border-radius: 5px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  .term .opt { color: #E2E8F0; padding: 5px 10px; font-size: 15.5px; }
+  .term .opt span { color: #94A3B8; font-size: 14px; }
+  .term .opt.sel { background: #1F2B44; outline: 1px solid #F59E0B; }
+  .term .opt .k { background: #22304A; color: #CBD5E1; }
+  .term .opt.sel .k { background: var(--amber); color: var(--navy); }
+
+  /* ---------- desktop ---------- */
+  #desktop { width: 1200px; height: 720px; background: linear-gradient(160deg, #1D4ED8 0%, #7C3AED 45%, #F59E0B 100%); }
+  #desktop .wall { position: absolute; inset: 0; background: radial-gradient(600px 400px at 20% 80%, rgba(255,255,255,.18), transparent 70%); }
+  #desktop .icon { position: absolute; left: 46px; top: 44px; width: 110px; text-align: center; color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  #desktop .icon .img { width: 76px; height: 76px; margin: 0 auto 8px; border-radius: 18px; background: rgba(255,255,255,.18); display: grid; place-items: center; outline: 2px solid rgba(255,255,255,.55); }
+  #desktop .icon img { width: 66px; }
+  #desktop .icon2 { top: 160px; } #desktop .icon3 { top: 276px; }
+  #desktop .icon2 .img, #desktop .icon3 .img { outline: none; }
+  #desktop .emu { position: absolute; right: 120px; top: 34px; transform: scale(1.0); }
+  #desktop .side { position: absolute; right: 70px; top: 120px; width: 40px; height: 230px; border-radius: 12px; background: rgba(15,23,42,.65); }
+  #desktop .callout { position: absolute; left: 230px; top: 250px; width: 420px; background: rgba(255,255,255,.95); border-radius: 18px; padding: 20px 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
+  #desktop .callout h3 { margin: 6px 0 6px; font-size: 22px; }
+  #desktop .callout p { margin: 0; color: var(--slate); font-size: 15px; line-height: 1.5; }
+  #desktop .live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #0F766E; }
+  #desktop .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(20,184,166,.25); }
+  .phone .scr.home { height: 100%; background: linear-gradient(180deg, #FDE68A 0%, #FDBA74 40%, #F472B6 100%); color: #fff; }
+  .home .clock { text-align: center; margin-top: 40px; font-size: 56px; font-weight: 300; text-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .home .date { text-align: center; font-size: 14px; opacity: .95; }
+  .home .search { margin: 26px 18px; height: 42px; border-radius: 21px; background: rgba(255,255,255,.9); color: var(--muted); display: flex; align-items: center; padding: 0 16px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 6px; padding: 8px 16px; }
+  .app { text-align: center; font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .app .ic { width: 50px; height: 50px; border-radius: 15px; margin: 0 auto 5px; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+  .app .ic svg { width: 26px; height: 26px; }
+  .dock { position: absolute; bottom: 18px; left: 16px; right: 16px; height: 70px; border-radius: 24px; background: rgba(255,255,255,.35); display: flex; justify-content: space-around; align-items: center; }
+
+  /* ---------- inbox ---------- */
+  #inbox, #social { width: 1200px; height: 720px; background: linear-gradient(135deg, #EEF4FF 0%, #FFF6E5 100%); }
+  .chat { position: absolute; top: 34px; width: 640px; min-height: 600px; background: #fff; border-radius: 22px; box-shadow: 0 30px 70px -35px rgba(15,23,42,.45);
+          padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; }
+  .chat .title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--slate); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .chat .title img { width: 30px; }
+  .need { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .need li { display: flex; gap: 10px; align-items: center; background: #F8FAFC; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font-size: 14.5px; }
+  .need li .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .quote { border-left: 3px solid var(--amber); background: #FFFBEB; padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 14.5px; color: var(--slate); }
+  .mail { height: 100%; background: #fff; }
+  .mail .top { padding: 6px 16px 10px; }
+  .mail .sbar { height: 40px; border-radius: 20px; background: #F1F5F9; display: flex; align-items: center; padding: 0 14px; color: var(--muted); font-size: 13px; gap: 10px; }
+  .mail h4 { margin: 12px 16px 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .row { display: flex; gap: 10px; padding: 10px 16px; align-items: flex-start; }
+  .row .av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+  .row .m { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); }
+  .row .m b { display: flex; justify-content: space-between; color: var(--navy); font-size: 13.5px; }
+  .row .m b small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+  .row .m .s { color: var(--navy2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m .p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.hl { background: #FFF7E0; box-shadow: inset 3px 0 0 var(--amber); }
+  .row.read .m b, .row.read .m .s { font-weight: 500; }
+  .fab { position: absolute; right: 18px; bottom: 22px; height: 52px; padding: 0 20px; border-radius: 18px; background: #DBEAFE; color: #1E3A8A; font-weight: 700; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .tapring { position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--amber2); background: rgba(251,191,36,.25); }
+
+  /* ---------- social ---------- */
+  .post { height: 100%; background: #fff; }
+  .post .bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; font-weight: 700; }
+  .post .bar .btn { background: #2563EB; color: #fff; border-radius: 999px; padding: 6px 16px; font-size: 13px; }
+  .post .who { display: flex; gap: 10px; align-items: center; padding: 8px 16px; }
+  .post .who .av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #F59E0B, #EC4899); }
+  .post .who b { display: block; font-size: 14px; } .post .who small { color: var(--muted); font-size: 12px; }
+  .post .txt { padding: 6px 16px; font-size: 14px; line-height: 1.5; color: var(--navy2); }
+  .post .imgph { margin: 10px 16px; height: 170px; border-radius: 14px; background: linear-gradient(135deg, #0EA5E9, #6366F1 60%, #EC4899); position: relative; overflow: hidden; }
+  .post .imgph::after { content: ""; position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.25); right: -20px; top: -20px; }
+  .post .tools { display: flex; gap: 18px; padding: 8px 16px; color: var(--muted); font-size: 12px; }
+  .platforms { display: flex; gap: 8px; flex-wrap: wrap; }
+  .platforms .chip { background: #F1F5F9; color: var(--slate); font-size: 13px; padding: 6px 12px; }
+  .platforms .chip.on { background: #FEF3C7; color: #92400E; outline: 1.5px solid var(--amber); }
+
+  /* ---------- how it works ---------- */
+  #how { width: 1200px; height: 400px; background: #FFFBF2; }
+  #how .flow { position: absolute; left: 50px; right: 50px; top: 70px; display: flex; align-items: stretch; gap: 0; }
+  #how .card { flex: 1; background: #fff; border-radius: 20px; padding: 24px 20px; box-shadow: 0 20px 40px -26px rgba(15,23,42,.45); border: 1px solid #F1E6CF; }
+  #how .card .ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 14px; }
+  #how .card h3 { margin: 0 0 6px; font-size: 19px; }
+  #how .card p { margin: 0; color: var(--slate); font-size: 14.5px; line-height: 1.5; }
+  #how .arrow { flex: none; width: 54px; display: grid; place-items: center; color: var(--amber2); font-size: 30px; font-weight: 800; }
+  #how .foot { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; color: var(--muted); font-size: 15px; }
+  #how .foot b { color: var(--navy); }
+</style>
+</head>
+<body>
+
+<!-- =============================== BANNER =============================== -->
+<div class="scene" id="banner">
+  <div class="dots"></div>
+  <img class="mascot" src="../logo.svg" alt="">
+  <div class="name label">Phone Connector for Claude</div>
+  <div class="copy">
+    <h1>Give your Claude<br><em>a phone.</em></h1>
+    <p>Set up an Android phone on your computer in one go, sign in to your apps, and let Claude handle them for you. You approve anything that goes out.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:#3B82F6"></i>LinkedIn</span>
+      <span class="chip"><i style="background:#EC4899"></i>Instagram</span>
+      <span class="chip"><i style="background:#2563EB"></i>Facebook</span>
+      <span class="chip"><i style="background:#E2E8F0"></i>X</span>
+      <span class="chip"><i style="background:#EF4444"></i>YouTube</span>
+      <span class="chip"><i style="background:#FBBF24"></i>Any email inbox</span>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== SETUP (terminal with options) =============================== -->
+<div class="scene" id="setup">
+  <div class="term">
+    <div class="bar"><i style="background:#F87171"></i><i style="background:#FBBF24"></i><i style="background:#4ADE80"></i><span style="margin-left:12px">Claude Code</span></div>
+    <div class="body mono">
+      <div class="prompt"><b>&gt;</b> set up my claude phone</div>
+      <div style="height:10px"></div>
+      <div><span class="tool">●</span> Checking your computer…</div>
+      <div>&nbsp;&nbsp;<span class="ok">✅</span> 24 GB memory, 52 GB free space</div>
+      <div>&nbsp;&nbsp;<span class="ok">✅</span> Speed boost (virtualization) is on</div>
+      <div class="todo">&nbsp;&nbsp;⬜ Android phone software <span class="dim">(not installed yet)</span></div>
+      <div class="todo">&nbsp;&nbsp;⬜ Your phone <span class="dim">(not created yet)</span></div>
+      <div class="askbox">
+        <span class="hdr">INSTALL</span>
+        <div style="margin:8px 0 8px; color:#F8FAFC">I need to download the Android phone software (about 3 GB, 10–20 minutes). Go ahead?</div>
+        <div class="opt sel"><span class="k">1</span><b>Yes, install it (Recommended)</b> <span>I download and set everything up. You can keep working.</span></div>
+        <div class="opt"><span class="k">2</span><b>Show what will be installed</b> <span>The list of parts and where they go.</span></div>
+        <div class="opt"><span class="k">3</span><b>Not now</b> <span>Nothing is installed.</span></div>
+        <div class="opt"><span class="k">4</span><b style="font-weight:500;color:#94A3B8">Type something else…</b></div>
+      </div>
+      <div class="dim" style="margin-top:10px; font-size:13.5px">↑↓ to choose · Enter to confirm</div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== DESKTOP =============================== -->
+<div class="scene" id="desktop">
+  <div class="wall"></div>
+  <div class="icon"><div class="img"><img src="../logo.svg" alt=""></div>Claude Phone</div>
+  <div class="icon icon2"><div class="img"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 7h6l2 2h10v10H3z"/></svg></div>Projects</div>
+  <div class="icon icon3"><div class="img"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg></div>Notes.txt</div>
+
+  <div class="callout">
+    <span class="live"><i></i> Claude is using your phone</span>
+    <h3>Your phone, on your desktop</h3>
+    <p>Double-click <b>Claude Phone</b> to open it. Sign in to your apps once, and Claude can read, tap and type in them whenever you ask.</p>
+  </div>
+
+  <div class="emu">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="scr home">
+        <div class="status" style="color:#fff"><span>9:41</span><span>▴ ▮▮▮ 92%</span></div>
+        <div class="clock">9:41</div>
+        <div class="date">Thursday, 27 November</div>
+        <div class="search">🔍&nbsp; Search</div>
+        <div class="grid">
+          <div class="app"><div class="ic" style="background:#2563EB"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>Mail</div>
+          <div class="app"><div class="ic" style="background:#0EA5E9"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M17 7v6M14 10h6"/></svg></div>Network</div>
+          <div class="app"><div class="ic" style="background:#8B5CF6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 18l5-6 4 4 3-3 6 5"/><circle cx="16" cy="8" r="2"/></svg></div>Gallery</div>
+          <div class="app"><div class="ic" style="background:#F97316"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></div>Video</div>
+          <div class="app"><div class="ic" style="background:#1E293B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg></div>Posts</div>
+          <div class="app"><div class="ic" style="background:#6366F1"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 6h16v9H9l-5 4z"/><path d="M8 10h8"/></svg></div>Chat</div>
+          <div class="app"><div class="ic" style="background:#F8FAFC"><svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>Calendar</div>
+          <div class="app"><div class="ic" style="background:#14B8A6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 8l6-4 6 4v8l-6 4-6-4z"/></svg></div>Store</div>
+        </div>
+        <div class="dock">
+          <div class="app"><div class="ic" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2"><path d="M6 3l4 4-2 3a11 11 0 0 0 6 6l3-2 4 4-3 3C10 21 3 14 3 6z"/></svg></div></div>
+          <div class="app"><div class="ic" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div></div>
+          <div class="app"><div class="ic" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.5"/></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== INBOX =============================== -->
+<div class="scene" id="inbox">
+  <div class="chat" style="left:60px">
+    <div class="title"><img src="../logo.svg" alt=""> Claude · using your phone</div>
+    <div class="bubble-user">Go through my inbox and tell me what needs me today.</div>
+    <div class="claude-line"><div class="claude-dot"></div>
+      <div>You have <b>14 new emails</b>. Most are newsletters. <b>3 need you:</b>
+        <ul class="need">
+          <li><span class="tag" style="background:#FEE2E2;color:#B91C1C">Due Fri</span> Invoice #4021 from Northwind Supplies</li>
+          <li><span class="tag" style="background:#DBEAFE;color:#1D4ED8">Today</span> Dana (Acme) moved the call to 3:00 pm</li>
+          <li><span class="tag" style="background:#DCFCE7;color:#15803D">Review</span> Contract draft v2 from the legal team</li>
+        </ul>
+      </div>
+    </div>
+    <div class="claude-line"><div class="claude-dot" style="visibility:hidden"></div>
+      <div style="flex:1">I drafted a reply to Dana:
+        <div class="quote">"3:00 pm works for me. See you then. Thanks, Dana!"</div>
+      </div>
+    </div>
+    <div class="ask" style="margin-left:36px">
+      <span class="hdr">Confirm</span>
+      <div class="q">Send this reply to Dana from your work email?</div>
+      <div class="opt sel"><span class="k">1</span><b>Send it</b> <span>Goes out now, from your account.</span></div>
+      <div class="opt"><span class="k">2</span><b>Change it</b> <span>Tell me what to change.</span></div>
+      <div class="opt"><span class="k">3</span><b>Cancel</b> <span>Nothing is sent.</span></div>
+    </div>
+  </div>
+
+  <div style="position:absolute; right:110px; top:50px;">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="scr mail">
+        <div class="status"><span>9:41</span><span>▴ ▮▮▮ 92%</span></div>
+        <div class="top"><div class="sbar">☰ &nbsp;Search in mail</div></div>
+        <h4>Primary</h4>
+        <div class="row"><div class="av" style="background:#EF4444">N</div><div class="m"><b>Northwind Supplies <small>9:12</small></b><div class="s">Invoice #4021 is due Friday</div><div class="p">Hi, please find attached the invoice…</div></div></div>
+        <div class="row hl"><div class="av" style="background:#2563EB">D</div><div class="m"><b>Dana · Acme <small>8:47</small></b><div class="s">Can we move today's call to 3?</div><div class="p">Something came up this morning, would…</div></div></div>
+        <div class="row"><div class="av" style="background:#16A34A">L</div><div class="m"><b>Legal team <small>8:30</small></b><div class="s">Contract draft v2 for review</div><div class="p">Updated clauses 4 and 7 as discussed…</div></div></div>
+        <div class="row read"><div class="av" style="background:#A855F7">W</div><div class="m"><b>Weekly Digest <small>7:02</small></b><div class="s">Your week in numbers</div><div class="p">Top stories you may have missed…</div></div></div>
+        <div class="row read"><div class="av" style="background:#F59E0B">E</div><div class="m"><b>Events <small>Wed</small></b><div class="s">Reminder: product meetup</div><div class="p">Doors open at 6 pm, see you there…</div></div></div>
+        <div class="row read"><div class="av" style="background:#0EA5E9">S</div><div class="m"><b>Shop Updates <small>Wed</small></b><div class="s">Your order has shipped</div><div class="p">Track your package with the link…</div></div></div>
+        <div class="fab">✎ Compose</div>
+        <div class="tapring" style="left:9px; top:196px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== SOCIAL =============================== -->
+<div class="scene" id="social">
+  <div style="position:absolute; left:110px; top:50px;">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="scr post">
+        <div class="status"><span>9:41</span><span>▴ ▮▮▮ 92%</span></div>
+        <div class="bar"><span>✕ &nbsp;New post</span><span class="btn">Post</span></div>
+        <div class="who"><div class="av"></div><div><b>Your Name</b><small>Founder · Anyone can see this</small></div></div>
+        <div class="txt">Big week for our team: we just shipped the new dashboard, and early users are already saving hours every week. 🚀<br><br>Thank you to everyone who sent feedback. More coming soon!</div>
+        <div class="imgph"></div>
+        <div class="tools"><span>Photo</span><span>Video</span><span>Poll</span><span># Tags</span></div>
+        <div style="position:absolute;left:16px;right:16px;bottom:22px;border-radius:14px;background:#FFF7E0;border:1.5px solid #FBBF24;padding:10px 12px;font-size:12.5px;color:#92400E;display:flex;gap:8px;align-items:center"><img src="../logo.svg" width="26" alt=""><span><b>Drafted by Claude.</b> Waiting for your OK before posting.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat" style="right:60px">
+    <div class="title"><img src="../logo.svg" alt=""> Claude · using your phone</div>
+    <div class="bubble-user">Post our launch update on LinkedIn, with the screenshot from my gallery.</div>
+    <div class="claude-line"><div class="claude-dot"></div>
+      <div>Done drafting. I opened the app, attached the screenshot and wrote the post. It's ready on the phone, <b>not posted yet</b>.</div>
+    </div>
+    <div class="claude-line"><div class="claude-dot" style="visibility:hidden"></div>
+      <div class="platforms"><span class="chip on">LinkedIn</span><span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">X</span><span class="chip">YouTube</span></div>
+    </div>
+    <div class="ask" style="margin-left:36px">
+      <span class="hdr">Confirm</span>
+      <div class="q">Publish this post on LinkedIn from your account?</div>
+      <div class="opt sel"><span class="k">1</span><b>Post it</b> <span>Public, visible to anyone.</span></div>
+      <div class="opt"><span class="k">2</span><b>Change it</b> <span>Edit the text or the picture first.</span></div>
+      <div class="opt"><span class="k">3</span><b>Also share on X</b> <span>A shorter version for X, then confirm again.</span></div>
+      <div class="opt"><span class="k">4</span><b>Cancel</b> <span>Nothing is posted.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== HOW IT WORKS =============================== -->
+<div class="scene" id="how">
+  <div class="flow">
+    <div class="card"><div class="ic" style="background:#FEF3C7"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></div><h3>You ask</h3><p>In plain words: "check my inbox", "reply to my LinkedIn messages", "post this on Instagram".</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="ic" style="background:#FFF3D1"><img src="../logo.svg" width="46" alt=""></div><h3>Claude plans</h3><p>Asks you with clear options when it needs a decision. Never sends anything without your OK.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="ic" style="background:#CCFBF1"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg></div><h3>Phone Connector</h3><p>Reads the screen, taps, types and scrolls, over Android's own debugging bridge (ADB).</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><div class="ic" style="background:#E0E7FF"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4338CA" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg></div><h3>Your phone</h3><p>A phone on your computer (Android Emulator) or your real Android phone over Wi‑Fi.</p></div>
+  </div>
+  <div class="foot">Your accounts stay on <b>your</b> phone. You sign in yourself; Claude never types your passwords.</div>
+</div>
+
+</body>
+</html>

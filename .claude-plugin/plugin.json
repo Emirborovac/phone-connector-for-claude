@@ -1,0 +1,14 @@
+{
+  "name": "phone-connector",
+  "displayName": "Phone Connector for Claude",
+  "version": "0.1.0",
+  "description": "Give your Claude a phone. One-command Android phone setup (emulator with Play Store and a desktop icon, or your real phone over Wi-Fi) and a skill that lets Claude read the screen and operate any app - LinkedIn, Instagram, Facebook, X, YouTube, any email inbox - with you approving anything that goes out.",
+  "author": {
+    "name": "Emir Borovac",
+    "url": "https://github.com/Emirborovac"
+  },
+  "homepage": "https://github.com/Emirborovac/phone-connector-for-claude",
+  "repository": "https://github.com/Emirborovac/phone-connector-for-claude",
+  "license": "MIT",
+  "keywords": ["android", "phone", "emulator", "adb", "mobile-automation", "skill", "linkedin", "instagram", "email"]
+}
